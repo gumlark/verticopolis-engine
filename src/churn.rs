@@ -15,7 +15,10 @@ use crate::rules::{CLASSIC_HOUSEHOLD, HOUSEHOLD_SIZES};
 
 mod move_in;
 mod move_ins_save;
+mod move_outs;
 mod names;
+
+pub(crate) use move_outs::MoveOut;
 
 /// `CongestionBindingClass` (the retired TypeScript `src/engine/sim/gripe.ts`):
 /// the transport class whose shaft binds a floor's congestion reading;
@@ -166,8 +169,15 @@ impl Simulation {
         Some(next)
     }
 
-    /// `vacate(u, reason)` on the unit at index `i`.
+    /// `vacate(u, reason)` on the unit at index `i`, with its line in the log.
     pub fn vacate(&mut self, i: usize, reason: &'static str) {
+        let out = self.vacate_quietly(i, reason);
+        self.tell_move_outs(&[out]);
+    }
+
+    /// Empties the unit at index `i` as `vacate` does and hands back its
+    /// news, so the hourly pass can tell several move-outs together.
+    pub(crate) fn vacate_quietly(&mut self, i: usize, reason: &'static str) -> MoveOut {
         let (kind, floor, ever_occupied, rent, residents, no_rate) = {
             let u = &self.tower.units[i];
             (
@@ -242,24 +252,22 @@ impl Simulation {
         } else {
             String::new()
         };
-        let msg = if buyback > 0.0 {
-            format!(
+        if buyback > 0.0 {
+            MoveOut::Told(format!(
                 "The owner left {} on {} ({}). You bought it back for ${}.{}",
                 name,
                 self.floor_label(floor),
                 vacate_reason_text(reason),
                 with_thousands(buyback),
                 buyback_note
-            )
+            ))
         } else {
-            format!(
-                "A tenant left {} on {} ({}).",
-                name,
-                self.floor_label(floor),
-                vacate_reason_text(reason)
-            )
-        };
-        self.emit(&msg, LogKind::Bad);
+            MoveOut::Tenant {
+                kind,
+                floor,
+                reason,
+            }
+        }
     }
 
     /// `rollCondoRelocations` (Modern only).

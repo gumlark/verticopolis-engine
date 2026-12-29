@@ -23,6 +23,7 @@ impl Simulation {
             self.emit(warning, LogKind::Bad);
         }
         let mut notices: Vec<(i64, Kind, &'static str)> = Vec::new();
+        let mut move_outs = Vec::new();
         let mut settled = self.settled_floors();
         for i in self.tower.room_indices() {
             if self.tower.units[i].is_dormant() {
@@ -88,7 +89,7 @@ impl Simulation {
                 } else if self.clock.minutes >= u.extras().vacate_at.unwrap_or(0.0) {
                     let stamped = u.extras().vacate_reason.unwrap_or("access");
                     let reason = self.departure_cause(&u, &r, stamped);
-                    self.vacate(i, reason);
+                    move_outs.push(self.vacate_quietly(i, reason));
                 }
             } else if lease_tenant && u.satisfaction <= 0.0 {
                 let reason = self.vacate_cause(&u, &r);
@@ -99,9 +100,10 @@ impl Simulation {
                 notices.push((u.floor, u.kind, reason));
             } else if u.satisfaction <= 0.0 && u.kind.is_hotel() {
                 let reason = self.vacate_cause(&u, &r);
-                self.vacate(i, reason);
+                move_outs.push(self.vacate_quietly(i, reason));
             }
         }
+        self.tell_move_outs(&move_outs);
         self.forget_waits_of_emptied_floors(settled);
         self.emit_notices(&notices);
     }

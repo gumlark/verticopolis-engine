@@ -23,6 +23,14 @@ impl GameMode {
         self == GameMode::Modern
     }
 
+    /// Whether the tenants of one kind of room who leave a floor for the
+    /// same cause in one hourly pass share a line in the log ("10 tenants
+    /// left Office on floor 12 (...)"). Classic posts a line per tenant, as
+    /// it always has.
+    pub fn groups_move_outs(self) -> bool {
+        self == GameMode::Modern
+    }
+
     /// Whether the tower can be exported for SimTower (1994) as a `.TDT`.
     /// Only a Classic tower can: the 1994 format has no place for Modern's
     /// mechanics, so `build_tdt` refuses a Modern save and a frontend

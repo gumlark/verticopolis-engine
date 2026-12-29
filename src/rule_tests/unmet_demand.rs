@@ -270,13 +270,23 @@ fn an_oversubscribed_tower_sheds_tenants_for_unmet_demand_then_settles() {
     let start = unmet_coverage(&dm, &office0).unwrap();
     let mut sim = deserialize(&sim.serialize()).unwrap();
     hours(&mut sim, 5 * 24);
+    // A line tells one tenant, or in Modern "N tenants left ..." for several.
+    let tenants = |t: &str| -> usize {
+        if t.starts_with("A tenant left ") || t.starts_with("The owner left ") {
+            return 1;
+        }
+        t.split_once(" tenants left ")
+            .and_then(|(n, _)| n.parse().ok())
+            .unwrap_or(0)
+    };
     let left: Vec<&str> = sim
         .log
         .iter()
         .map(|e| e.text.as_str())
-        .filter(|t| t.starts_with("A tenant left ") || t.starts_with("The owner left "))
+        .filter(|t| tenants(t) > 0)
         .collect();
-    assert!(left.len() > 20, "{} departures", left.len());
+    let departures: usize = left.iter().map(|t| tenants(t)).sum();
+    assert!(departures > 20, "{departures} departures");
     let blamed = vacate_reason_text("unmetDemand");
     assert!(
         left.iter().all(|t| t.contains(blamed)),
