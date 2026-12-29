@@ -94,6 +94,7 @@ mod modern_halo_table;
 mod move_in_gate_legibility;
 mod move_in_gate_rentals;
 mod move_in_sustainability_gate;
+mod move_out_lines;
 mod noise_memo;
 mod noise_reach_table;
 mod office_commute;
